@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "project": 1,
+    "env": 1
+  },
+  "actives": {
+    "project": 1,
+    "env": 1
+  },
+  "projects": [
+    {
+      "idx": 1,
+      "id": "43856000000039001",
+      "name": "ksp-sherlock",
+      "domain": {
+        "id": "50044313010",
+        "name": "ksp-sherlock-60073255829.development"
+      },
+      "timezone": "Asia/Kolkata",
+      "env": [
+        {
+          "idx": 1,
+          "id": "60073255829",
+          "name": "Development",
+          "type": 3
+        }
+      ]
+    }
+  ]
+}
