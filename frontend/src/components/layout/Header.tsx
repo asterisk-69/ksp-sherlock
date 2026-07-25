@@ -1,18 +1,21 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Shield, LayoutDashboard, FileText, Map, Users, Sparkles } from "lucide-react";
+import { Shield, LayoutDashboard, FileText, Map, Users, Sparkles, Share2, Terminal } from "lucide-react";
 
 export const Header: React.FC = () => {
   const location = useLocation();
 
   const navItems = [
     { label: "Dashboard", path: "/", icon: <LayoutDashboard size={16} /> },
+    { label: "Intelligence Center", path: "/intelligence", icon: <Terminal size={16} className="text-primary animate-pulse" /> },
     { label: "FIR Explorer", path: "/firs", icon: <FileText size={16} /> },
+    { label: "Link Network", path: "/network", icon: <Share2 size={16} /> },
     { label: "District Analytics", path: "/districts", icon: <Map size={16} /> },
     { label: "Officer Directory", path: "/officers", icon: <Users size={16} /> },
     { label: "Crime Categories", path: "/crime-types", icon: <Shield size={16} /> },
-    { label: "AI Copilot", path: "/ai", icon: <Sparkles size={16} className="text-primary animate-pulse" /> },
+    { label: "AI Copilot", path: "/ai", icon: <Sparkles size={16} /> },
   ];
+
 
 
   return (

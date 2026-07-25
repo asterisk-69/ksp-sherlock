@@ -8,7 +8,8 @@ from app.ai.schemas.ai import (
     SimilarCaseDetail,
     SimilarCasesResponse,
     InvestigationInsightsResponse,
-    SystemInsightsResponse
+    SystemInsightsResponse,
+    ModusOperandiSchemaResponse
 )
 
 __all__ = [
@@ -21,5 +22,7 @@ __all__ = [
     "SimilarCaseDetail",
     "SimilarCasesResponse",
     "InvestigationInsightsResponse",
-    "SystemInsightsResponse"
+    "SystemInsightsResponse",
+    "ModusOperandiSchemaResponse"
 ]
+

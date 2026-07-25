@@ -15,13 +15,15 @@ from app.ai.schemas import (
     SimilarCasesResponse,
     InvestigationInsightsResponse,
     SystemInsightsResponse,
-    NLSearchResponse
+    NLSearchResponse,
+    ModusOperandiSchemaResponse
 )
 from app.ai.services.executive_briefing_service import executive_briefing_service
 from app.ai.services.summarization_service import summarization_service
 from app.ai.services.investigation_service import investigation_service
 from app.ai.services.rag_service import rag_service
 from app.ai.services.query_parser import query_parser_service
+from app.ai.services.mo_detection_service import modus_operandi_service
 
 logger = logging.getLogger("app")
 
@@ -59,6 +61,21 @@ def summarize_fir_case(request: FIRIdRequest, db: Session = Depends(get_db)):
             detail=f"Failed to generate FIR summarization: {str(e)}"
         )
 
+@router.post("/modus-operandi", response_model=ModusOperandiSchemaResponse)
+def get_modus_operandi(request: FIRIdRequest, db: Session = Depends(get_db)):
+    """
+    Generate a structured Modus Operandi report for an FIR using Gemini AI analysis of similar cases.
+    """
+    try:
+        mo = modus_operandi_service.get_modus_operandi(db, fir_id=request.fir_id)
+        return ModusOperandiSchemaResponse(success=True, mo_analysis=mo)
+    except Exception as e:
+        logger.error(f"Error in /modus-operandi: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate Modus Operandi detection report: {str(e)}"
+        )
+
 @router.post("/similar-cases", response_model=SimilarCasesResponse)
 def find_similar_cases(request: FIRIdRequest, db: Session = Depends(get_db)):
     """
@@ -90,7 +107,74 @@ def find_similar_cases(request: FIRIdRequest, db: Session = Depends(get_db)):
                 crime_type_name=fir.crime_type.name if fir.crime_type else "",
                 officer_name=fir.officer.full_name if fir.officer else None
             )
-            cases_detail.append(SimilarCaseDetail(fir=fir_min, similarity_score=score))
+
+            # Deterministic connection strength scoring
+            strength_score = 0
+            reasons = []
+            shared_attributes = []
+
+            # Check same suspects
+            target_sus_ids = {s.id for s in target_fir.suspects} if hasattr(target_fir, 'suspects') and target_fir.suspects else set()
+            match_sus_ids = {s.id for s in fir.suspects} if fir.suspects else set()
+            common_sus_ids = target_sus_ids.intersection(match_sus_ids)
+            if common_sus_ids:
+                strength_score += 35 * len(common_sus_ids)
+                shared_attributes.append("Same Suspect")
+                common_names = [s.name for s in fir.suspects if s.id in common_sus_ids]
+                reasons.append(f"Same Suspect: {', '.join(common_names)} is named in both cases.")
+
+            # Check same officer
+            if target_fir.officer_id and target_fir.officer_id == fir.officer_id:
+                strength_score += 15
+                shared_attributes.append("Same Officer")
+                officer_name = target_fir.officer.full_name if target_fir.officer else "Same Officer"
+                reasons.append(f"Same Officer: Handled by the same investigating officer ({officer_name}).")
+
+            # Check same district
+            if target_fir.district_id == fir.district_id:
+                strength_score += 10
+                shared_attributes.append("Same District")
+                district_name = target_fir.district.name if target_fir.district else "Same District"
+                reasons.append(f"Same District: Both incidents occurred in the {district_name} district.")
+
+            # Check same police station
+            if target_fir.station_id == fir.station_id:
+                strength_score += 15
+                shared_attributes.append("Same Police Station")
+                station_name = target_fir.station.name if target_fir.station else "Same Police Station"
+                reasons.append(f"Same Police Station: Both cases registered at the {station_name} station.")
+
+            # Check same crime type
+            if target_fir.crime_type_id == fir.crime_type_id:
+                strength_score += 15
+                shared_attributes.append("Same Crime Type")
+                crime_name = target_fir.crime_type.name if target_fir.crime_type else "Same Crime Type"
+                reasons.append(f"Same Crime Category: Both classified as {crime_name}.")
+
+            # Check semantic similarity (score is L2 distance, lower is better. We add points if distance < 1.2)
+            if score < 1.2:
+                strength_score += 10
+                shared_attributes.append("Similar Modus Operandi")
+                reasons.append("Similar Modus Operandi: Strong semantic similarity in case description.")
+
+            # Add a base similarity connection point
+            if not shared_attributes:
+                reasons.append("Semantic Link: Cases have similar contextual elements.")
+
+            connection_strength = min(strength_score, 100)
+            if connection_strength == 0:
+                connection_strength = max(10, int((2.0 - score) * 20)) # base score based on L2 distance
+
+            cases_detail.append(
+                SimilarCaseDetail(
+                    fir=fir_min,
+                    similarity_score=score,
+                    connection_strength=connection_strength,
+                    shared_attributes=shared_attributes,
+                    reasons=reasons
+                )
+            )
+
 
         return SimilarCasesResponse(
             success=True,

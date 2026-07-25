@@ -165,3 +165,49 @@ export const getAINLSearch = (query: string): Promise<NLSearchResponse> => {
   return client.post("/ai/nl-search", { query });
 };
 
+// 7. Extended Intelligence API requests
+export const getNetworkGraph = (limit: number = 100): Promise<{ nodes: any[]; edges: any[] }> => {
+  return client.get("/network/graph", { params: { limit } });
+};
+
+export const getTrendAlerts = (): Promise<any[]> => {
+  return client.get("/trends/alerts");
+};
+
+export const getTimeHeatmap = (params?: { district_id?: number | null; crime_type_id?: number | null; station_id?: number | null }): Promise<any[]> => {
+  const cleanParams: Record<string, any> = {};
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        cleanParams[key] = value;
+      }
+    });
+  }
+  return client.get("/dashboard/time-heatmap", { params: cleanParams });
+};
+
+export const getSuspects = (q?: string, limit?: number): Promise<any[]> => {
+  const params: Record<string, any> = {};
+  if (q) params.q = q;
+  if (limit) params.limit = limit;
+  return client.get("/suspects", { params });
+};
+
+export const getSuspectDetail = (id: number): Promise<any> => {
+  return client.get(`/suspects/${id}`);
+};
+
+export const getModusOperandi = (firId: number): Promise<{ success: boolean; mo_analysis: any }> => {
+  return client.post("/ai/modus-operandi", { fir_id: firId });
+};
+
+export const getAllStations = (): Promise<any[]> => {
+  return client.get("/districts/all-stations");
+};
+
+export const getDistrictStations = (id: number): Promise<any[]> => {
+  return client.get(`/districts/${id}/stations`);
+};
+
+
+

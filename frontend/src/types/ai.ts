@@ -31,6 +31,9 @@ export interface NLSearchResponse {
 export interface SimilarCaseDetail {
   fir: FIRMinOut;
   similarity_score: number;
+  connection_strength: number;
+  shared_attributes: string[];
+  reasons: string[];
 }
 
 export interface SimilarCasesResponse {

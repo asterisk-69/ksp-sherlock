@@ -38,3 +38,14 @@ def read_district_heatmap(db: Session = Depends(get_db)):
     """Get district-wise crime counts for heatmap grid visualization."""
     return DashboardService.get_district_heatmap(db)
 
+@router.get("/time-heatmap")
+def read_time_heatmap(
+    district_id: int = None,
+    crime_type_id: int = None,
+    station_id: int = None,
+    db: Session = Depends(get_db)
+):
+    """Get crime counts grouped by hour of day for spatiotemporal heatmap, with multiple filters."""
+    return DashboardService.get_time_heatmap(db, district_id=district_id, crime_type_id=crime_type_id, station_id=station_id)
+
+

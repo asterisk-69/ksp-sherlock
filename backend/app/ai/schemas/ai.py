@@ -27,6 +27,10 @@ class NLSearchResponse(BaseModel):
 class SimilarCaseDetail(BaseModel):
     fir: FIRMinOut
     similarity_score: float
+    connection_strength: Optional[int] = Field(default=0, description="Deterministic connection score 0-100")
+    shared_attributes: Optional[List[str]] = Field(default=[], description="Shared attribute list")
+    reasons: Optional[List[str]] = Field(default=[], description="Reasons for relationship")
+
 
 class SimilarCasesResponse(BaseModel):
     success: bool
@@ -40,3 +44,8 @@ class InvestigationInsightsResponse(BaseModel):
 class SystemInsightsResponse(BaseModel):
     success: bool
     insights: str
+
+class ModusOperandiSchemaResponse(BaseModel):
+    success: bool
+    mo_analysis: Any
+

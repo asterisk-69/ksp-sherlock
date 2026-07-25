@@ -27,3 +27,9 @@ class DashboardService:
         """Get district-wise crime counts for heatmap visualization."""
         return crud_dashboard.get_district_heatmap(db)
 
+    @staticmethod
+    def get_time_heatmap(db: Session, district_id: int = None, crime_type_id: int = None, station_id: int = None):
+        """Get crime counts grouped by hour of day for spatiotemporal heatmap, with multiple filters."""
+        return crud_dashboard.get_time_heatmap(db, district_id=district_id, crime_type_id=crime_type_id, station_id=station_id)
+
+

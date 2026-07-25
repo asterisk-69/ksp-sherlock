@@ -144,3 +144,88 @@ def get_district_heatmap(db: Session):
     )
     return [{"district": r.district, "crime_count": r.crime_count} for r in results]
 
+def get_time_heatmap(db: Session, district_id: int = None, crime_type_id: int = None, station_id: int = None):
+    """
+    Retrieve district-wise or filtered crime counts grouped by hour of day.
+    """
+    hour_field = func.strftime("%H", FIR.incident_time)
+    
+    query = (
+        db.query(
+            District.name.label("district_name"),
+            District.id.label("district_id"),
+            hour_field.label("hour"),
+            CrimeType.name.label("crime_type_name"),
+            func.count(FIR.id).label("count")
+        )
+        .select_from(FIR)
+        .join(District, FIR.district_id == District.id)
+        .join(CrimeType, FIR.crime_type_id == CrimeType.id)
+    )
+    
+    if district_id is not None:
+        query = query.filter(District.id == district_id)
+    if crime_type_id is not None:
+        query = query.filter(FIR.crime_type_id == crime_type_id)
+    if station_id is not None:
+        query = query.filter(FIR.station_id == station_id)
+        
+    query = query.group_by(District.id, hour_field, CrimeType.id)
+    results = query.all()
+    
+    # Process results into a structured grid
+    # Map key: (district_id, district_name, hour) -> {crime_type_name: count}
+    grid = {}
+    
+    # Also fetch the active districts for completing the grid
+    if district_id is not None:
+        districts = db.query(District.id, District.name).filter(District.id == district_id).all()
+    else:
+        districts = db.query(District.id, District.name).all()
+        
+    for r in results:
+        hr = r.hour or "00"
+        key = (r.district_id, r.district_name, hr)
+        if key not in grid:
+            grid[key] = {}
+        grid[key][r.crime_type_name] = r.count
+        
+    heatmap_data = []
+    # Fill in all hours (00 to 23) for all queried districts to build a perfect grid
+    for d_id, d_name in districts:
+        for h in range(24):
+            hour_str = f"{h:02d}"
+            key = (d_id, d_name, hour_str)
+            
+            if key in grid:
+                crime_counts = grid[key]
+                total_count = sum(crime_counts.values())
+                dominant_crime = max(crime_counts, key=crime_counts.get)
+            else:
+                total_count = 0
+                dominant_crime = "None"
+                
+            # Determine intensity
+            if total_count == 0:
+                intensity = "LOW"
+            elif total_count <= 2:
+                intensity = "LOW"
+            elif total_count <= 5:
+                intensity = "MEDIUM"
+            elif total_count <= 10:
+                intensity = "HIGH"
+            else:
+                intensity = "CRITICAL"
+                
+            heatmap_data.append({
+                "district": d_name,
+                "district_id": d_id,
+                "hour": hour_str,
+                "count": total_count,
+                "dominant_crime_type": dominant_crime,
+                "intensity": intensity
+            })
+            
+    return heatmap_data
+
+

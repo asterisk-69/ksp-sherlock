@@ -8,6 +8,8 @@ import DistrictAnalytics from "./pages/DistrictAnalytics";
 import OfficerAnalytics from "./pages/OfficerAnalytics";
 import CrimeTypeAnalytics from "./pages/CrimeTypeAnalytics";
 import AICopilot from "./pages/AICopilot";
+import NetworkAnalysis from "./pages/NetworkAnalysis";
+import IntelligenceCenter from "./pages/IntelligenceCenter";
 
 // Initialize TanStack Query Client
 const queryClient = new QueryClient({
@@ -50,9 +52,18 @@ const router = createBrowserRouter([
         path: "ai",
         element: <AICopilot />,
       },
+      {
+        path: "network",
+        element: <NetworkAnalysis />,
+      },
+      {
+        path: "intelligence",
+        element: <IntelligenceCenter />,
+      },
     ],
   },
 ]);
+
 
 
 export const App: React.FC = () => {

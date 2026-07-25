@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getFIRDetail, getAISummary, getAICaseInsights, getAISimilarCases } from "../../api";
+import { getFIRDetail, getAISummary, getAICaseInsights, getAISimilarCases, getModusOperandi } from "../../api";
 import { X, Calendar, MapPin, User, FileText, AlertCircle, Shield, Briefcase, Sparkles, Cpu, Bot } from "lucide-react";
 import { DetailSkeleton } from "../common/LoadingSkeleton";
 import { ErrorState } from "../common/ErrorState";
+import OffenderProfileDrawer from "../suspect/OffenderProfileDrawer";
 
 interface FIRDrawerProps {
   firId: number | null;
@@ -12,10 +13,12 @@ interface FIRDrawerProps {
 
 export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
   const [activeTab, setActiveTab] = useState<"case-info" | "ai-summary" | "ai-insights" | "similar-cases">("case-info");
+  const [selectedSuspectId, setSelectedSuspectId] = useState<number | null>(null);
 
   // Reset tab selection when database focus shifts
   useEffect(() => {
     setActiveTab("case-info");
+    setSelectedSuspectId(null);
   }, [firId]);
 
   const { data: fir, isLoading, error, refetch } = useQuery({
@@ -27,6 +30,12 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
   const summaryQuery = useQuery({
     queryKey: ["aiSummary", firId],
     queryFn: () => getAISummary(firId!),
+    enabled: activeTab === "ai-summary" && firId !== null,
+  });
+
+  const moQuery = useQuery({
+    queryKey: ["aiMO", firId],
+    queryFn: () => getModusOperandi(firId!),
     enabled: activeTab === "ai-summary" && firId !== null,
   });
 
@@ -238,9 +247,13 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
                     {fir.suspects.length > 0 ? (
                       <div className="grid gap-3 sm:grid-cols-2">
                         {fir.suspects.map((s) => (
-                          <div key={s.id} className="rounded-lg border border-border bg-card p-3 text-xs flex justify-between items-start">
+                          <div
+                            key={s.id}
+                            onClick={() => setSelectedSuspectId(s.id)}
+                            className="rounded-lg border border-border bg-card p-3 text-xs flex justify-between items-start cursor-pointer hover:border-primary/50 hover:bg-muted/10 transition-all duration-150"
+                          >
                             <div className="space-y-1">
-                              <p className="font-semibold text-foreground">{s.name}</p>
+                              <p className="font-semibold text-foreground group-hover:text-primary transition-colors">{s.name}</p>
                               <p className="text-muted-foreground">Gender: {s.gender} • Age: {s.age ?? "N/A"}</p>
                             </div>
                             <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
@@ -291,6 +304,52 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
 
               {activeTab === "ai-summary" && (
                 <div className="space-y-4 animate-in fade-in duration-200">
+                  {/* Modus Operandi card */}
+                  {moQuery.isLoading && <DetailSkeleton />}
+                  {moQuery.data?.mo_analysis && (
+                    <div className="rounded-xl border border-border bg-muted/10 p-5 space-y-3 mb-4 shadow-sm select-none">
+                      <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                        <div className="flex items-center space-x-1.5 text-xs font-bold text-primary tracking-wider uppercase">
+                          <Sparkles size={14} className="animate-pulse" />
+                          <span>AI MODUS OPERANDI DETECTION</span>
+                        </div>
+                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded border tracking-wide ${
+                          moQuery.data.mo_analysis.confidence === "HIGH" ? "bg-green-500/10 text-green-400 border-green-500/20" :
+                          moQuery.data.mo_analysis.confidence === "MEDIUM" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
+                          "bg-red-500/10 text-red-400 border-red-500/20"
+                        }`}>
+                          {moQuery.data.mo_analysis.confidence} CONF
+                        </span>
+                      </div>
+                      <div className="grid gap-4 sm:grid-cols-2 text-xs">
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] text-muted-foreground uppercase font-bold">Entry Method</span>
+                          <p className="text-foreground">{moQuery.data.mo_analysis.entry_method}</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] text-muted-foreground uppercase font-bold">Weapons / Tools</span>
+                          <p className="text-foreground">{moQuery.data.mo_analysis.weapons}</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] text-muted-foreground uppercase font-bold">Victim Profile</span>
+                          <p className="text-foreground">{moQuery.data.mo_analysis.victim_profile}</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] text-muted-foreground uppercase font-bold">Crime Timing</span>
+                          <p className="text-foreground">{moQuery.data.mo_analysis.crime_timing}</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] text-muted-foreground uppercase font-bold">Escape Method</span>
+                          <p className="text-foreground">{moQuery.data.mo_analysis.escape_method}</p>
+                        </div>
+                        <div className="space-y-0.5 col-span-2 border-t border-border/30 pt-2">
+                          <span className="text-[10px] text-muted-foreground uppercase font-bold">Recurring Behavior</span>
+                          <p className="text-foreground leading-relaxed">{moQuery.data.mo_analysis.recurring_behavior}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {summaryQuery.isLoading && <DetailSkeleton />}
                   {summaryQuery.error && (
                     <ErrorState 
@@ -300,7 +359,11 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
                     />
                   )}
                   {summaryQuery.data && (
-                    <div className="space-y-3 text-xs leading-relaxed text-muted-foreground">
+                    <div className="space-y-3 text-xs leading-relaxed text-muted-foreground border-t border-border/30 pt-4">
+                      <div className="flex items-center space-x-1.5 text-xs font-bold text-primary tracking-wider uppercase mb-2">
+                        <FileText size={14} />
+                        <span>AI INVESTIGATIVE CASE DOSSIER</span>
+                      </div>
                       {renderMarkdown(summaryQuery.data.summary)}
                     </div>
                   )}
@@ -350,20 +413,56 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
 
                       {/* Matching Cases List */}
                       <div className="space-y-3">
-                        <h4 className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase">SEMANTIC VECTOR MATCH DETAILS</h4>
+                        <h4 className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase">DETAILED LINK RELATIONSHIP ANALYSIS</h4>
                         <div className="space-y-3">
                           {similarQuery.data.cases.map((match, index) => (
-                            <div key={index} className="rounded-lg border border-border bg-card p-4 space-y-2 shadow-sm">
+                            <div key={index} className="rounded-lg border border-border bg-card p-4 space-y-3 shadow-sm hover:border-primary/30 transition-colors">
                               <div className="flex items-center justify-between">
                                 <span className="font-mono font-bold text-xs text-primary">
                                   {match.fir.fir_number}
                                 </span>
-                                <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border">
-                                  L2 Distance: {match.similarity_score.toFixed(3)}
-                                </span>
+                                <div className="flex items-center space-x-2">
+                                  <span className="text-[9px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border">
+                                    L2 Dist: {match.similarity_score.toFixed(3)}
+                                  </span>
+                                  <span className={`text-[9px] font-bold px-2 py-0.5 rounded border ${
+                                    match.connection_strength >= 80 ? "bg-red-500/10 text-red-400 border-red-500/30" :
+                                    match.connection_strength >= 50 ? "bg-orange-500/10 text-orange-400 border-orange-500/30" :
+                                    "bg-blue-500/10 text-blue-400 border-blue-500/30"
+                                  }`}>
+                                    Strength: {match.connection_strength}%
+                                  </span>
+                                </div>
                               </div>
-                              <p className="font-semibold text-xs text-foreground">{match.fir.title}</p>
-                              <p className="text-[10px] text-muted-foreground">Station: {match.fir.station_name} • Date: {match.fir.incident_date}</p>
+                              
+                              <div>
+                                <p className="font-semibold text-xs text-foreground">{match.fir.title}</p>
+                                <p className="text-[10px] text-muted-foreground mt-0.5">Station: {match.fir.station_name} • Date: {match.fir.incident_date}</p>
+                              </div>
+
+                              {/* Shared badges */}
+                              {match.shared_attributes && match.shared_attributes.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {match.shared_attributes.map((attr: string, i: number) => (
+                                    <span key={i} className="px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20 text-[8px] font-semibold text-primary">
+                                      ✓ {attr}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Reasons card */}
+                              {match.reasons && match.reasons.length > 0 && (
+                                <div className="bg-muted/30 border border-border/50 rounded-lg p-2.5 text-[10px] leading-relaxed text-muted-foreground space-y-1">
+                                  {match.reasons.map((r: string, i: number) => (
+                                    <div key={i} className="flex items-start">
+                                      <span className="text-primary mr-1 font-bold">•</span>
+                                      <span>{r}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
                               <span className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-bold ${getStatusBadge(match.fir.status)}`}>
                                 {match.fir.status}
                               </span>
@@ -387,6 +486,13 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
           CONFIDENTIAL • LAW ENFORCEMENT INTERNAL RECORD ONLY
         </div>
       </div>
+
+      {/* Offender profile drawer click trail */}
+      <OffenderProfileDrawer
+        suspectId={selectedSuspectId}
+        onClose={() => setSelectedSuspectId(null)}
+        onSelectSuspect={(id) => setSelectedSuspectId(id)}
+      />
     </div>
   );
 };
