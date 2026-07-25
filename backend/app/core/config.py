@@ -28,6 +28,16 @@ class Settings(BaseSettings):
     # SQLite Database connection URI
     DATABASE_URL: str = "sqlite:///./ksp_insight_copilot.db"
 
+    @property
+    def database_url_resolved(self) -> str:
+        url = self.DATABASE_URL
+        if url.startswith("sqlite:///./"):
+            # Resolve relative to the backend base folder
+            base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            db_file = url.replace("sqlite:///./", "")
+            return f"sqlite:///{os.path.join(base_dir, db_file)}"
+        return url
+
     # Logging levels
     LOG_LEVEL: str = "INFO"
 
@@ -43,3 +53,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+

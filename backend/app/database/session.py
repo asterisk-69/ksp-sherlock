@@ -4,10 +4,10 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
 
 # SQLite connection args (specifically check_same_thread for SQLite in multithreaded environment)
-connect_args = {"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {}
+connect_args = {"check_same_thread": False} if settings.database_url_resolved.startswith("sqlite") else {}
 
 engine = create_engine(
-    settings.DATABASE_URL,
+    settings.database_url_resolved,
     connect_args=connect_args,
     echo=False, # Set to True to output all SQL statements
 )

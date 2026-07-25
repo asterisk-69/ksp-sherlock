@@ -1,0 +1,6 @@
+{
+  "name": "ksp_sherlock_api",
+  "type": "advancedio",
+  "stack": "python",
+  "entry": "main.py"
+}
