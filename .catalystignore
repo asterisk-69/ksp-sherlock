@@ -1,0 +1,14 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node modules / build garbage
+node_modules/
+.git/
+.ds_store

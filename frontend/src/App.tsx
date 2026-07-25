@@ -23,46 +23,28 @@ const queryClient = new QueryClient({
 });
 
 // Configure React Router Paths connecting to core analytics views
-const router = createBrowserRouter([
+const router = createBrowserRouter(
+  [
+    {
+      path: "/",
+      element: <MainLayout />,
+      children: [
+        { index: true, element: <Dashboard /> },
+        { path: "firs", element: <FIRExplorer /> },
+        { path: "districts", element: <DistrictAnalytics /> },
+        { path: "officers", element: <OfficerAnalytics /> },
+        { path: "crime-types", element: <CrimeTypeAnalytics /> },
+        { path: "ai", element: <AICopilot /> },
+        { path: "network", element: <NetworkAnalysis /> },
+        { path: "intelligence", element: <IntelligenceCenter /> },
+      ],
+    },
+  ],
   {
-    path: "/",
-    element: <MainLayout />,
-    children: [
-      {
-        index: true,
-        element: <Dashboard />,
-      },
-      {
-        path: "firs",
-        element: <FIRExplorer />,
-      },
-      {
-        path: "districts",
-        element: <DistrictAnalytics />,
-      },
-      {
-        path: "officers",
-        element: <OfficerAnalytics />,
-      },
-      {
-        path: "crime-types",
-        element: <CrimeTypeAnalytics />,
-      },
-      {
-        path: "ai",
-        element: <AICopilot />,
-      },
-      {
-        path: "network",
-        element: <NetworkAnalysis />,
-      },
-      {
-        path: "intelligence",
-        element: <IntelligenceCenter />,
-      },
-    ],
-  },
-]);
+    // Dynamically set basename to /app in production
+    basename: import.meta.env.PROD ? "/app" : "/",
+  }
+);
 
 
 
