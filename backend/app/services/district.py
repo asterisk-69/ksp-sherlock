@@ -1,6 +1,5 @@
 from sqlalchemy.orm import Session
 from app.crud import district as crud_district
-from fastapi import HTTPException, status
 
 class DistrictService:
     @staticmethod
@@ -10,14 +9,8 @@ class DistrictService:
         
     @staticmethod
     def get_district_stats(db: Session, district_id: int):
-        """Get statistics for a specific district. Raises 404 if not found."""
-        stats = crud_district.get_district_stats(db, district_id)
-        if not stats:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"District with ID {district_id} not found"
-            )
-        return stats
+        """Get statistics for a specific district. Returns None if not found."""
+        return crud_district.get_district_stats(db, district_id)
         
     @staticmethod
     def get_all_districts_stats(db: Session):

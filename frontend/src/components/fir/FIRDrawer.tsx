@@ -31,24 +31,28 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
     queryKey: ["aiSummary", firId],
     queryFn: () => getAISummary(firId!),
     enabled: activeTab === "ai-summary" && firId !== null,
+    retry: false,
   });
 
   const moQuery = useQuery({
     queryKey: ["aiMO", firId],
     queryFn: () => getModusOperandi(firId!),
     enabled: activeTab === "ai-summary" && firId !== null,
+    retry: false,
   });
 
   const insightsQuery = useQuery({
     queryKey: ["aiInsights", firId],
     queryFn: () => getAICaseInsights(firId!),
     enabled: activeTab === "ai-insights" && firId !== null,
+    retry: false,
   });
 
   const similarQuery = useQuery({
     queryKey: ["aiSimilar", firId],
     queryFn: () => getAISimilarCases(firId!),
     enabled: activeTab === "similar-cases" && firId !== null,
+    retry: false,
   });
 
   if (firId === null) return null;
@@ -175,7 +179,7 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
                       </div>
                       <div className="flex items-center space-x-2">
                         <MapPin size={14} className="text-primary" />
-                        <span>Station: {fir.station.name}, {fir.district.name}</span>
+                        <span>Station: {fir.station?.name || "N/A"}, {fir.district?.name || "N/A"}</span>
                       </div>
                     </div>
                   </div>
@@ -213,8 +217,8 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
                       <span>CLASSIFICATION</span>
                     </h4>
                     <div className="rounded-lg border border-border bg-card p-4 space-y-1">
-                      <p className="text-sm font-semibold text-foreground">{fir.crime_type.name}</p>
-                      <p className="text-xs text-muted-foreground">Category: {fir.crime_type.category}</p>
+                      <p className="text-sm font-semibold text-foreground">{fir.crime_type?.name || "N/A"}</p>
+                      <p className="text-xs text-muted-foreground">Category: {fir.crime_type?.category || "N/A"}</p>
                     </div>
                   </div>
 
@@ -222,11 +226,11 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
                   <div className="space-y-3">
                     <h4 className="text-xs font-bold tracking-widest text-muted-foreground uppercase flex items-center space-x-2">
                       <User size={12} className="text-primary" />
-                      <span>VICTIMS ({fir.victims.length})</span>
+                      <span>VICTIMS ({(fir.victims || []).length})</span>
                     </h4>
-                    {fir.victims.length > 0 ? (
+                    {(fir.victims || []).length > 0 ? (
                       <div className="grid gap-3 sm:grid-cols-2">
-                        {fir.victims.map((v) => (
+                        {(fir.victims || []).map((v) => (
                           <div key={v.id} className="rounded-lg border border-border bg-card p-3 text-xs space-y-1">
                             <p className="font-semibold text-foreground">{v.name}</p>
                             <p className="text-muted-foreground">Gender: {v.gender} • Age: {v.age ?? "N/A"}</p>
@@ -242,11 +246,11 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
                   <div className="space-y-3">
                     <h4 className="text-xs font-bold tracking-widest text-muted-foreground uppercase flex items-center space-x-2">
                       <User size={12} className="text-primary" />
-                      <span>SUSPECTS ({fir.suspects.length})</span>
+                      <span>SUSPECTS ({(fir.suspects || []).length})</span>
                     </h4>
-                    {fir.suspects.length > 0 ? (
+                    {(fir.suspects || []).length > 0 ? (
                       <div className="grid gap-3 sm:grid-cols-2">
-                        {fir.suspects.map((s) => (
+                        {(fir.suspects || []).map((s) => (
                           <div
                             key={s.id}
                             onClick={() => setSelectedSuspectId(s.id)}
@@ -275,11 +279,11 @@ export const FIRDrawer: React.FC<FIRDrawerProps> = ({ firId, onClose }) => {
                   <div className="space-y-3">
                     <h4 className="text-xs font-bold tracking-widest text-muted-foreground uppercase flex items-center space-x-2">
                       <FileText size={12} className="text-primary" />
-                      <span>EVIDENCE CATALOG ({fir.evidences.length})</span>
+                      <span>EVIDENCE CATALOG ({(fir.evidences || []).length})</span>
                     </h4>
-                    {fir.evidences.length > 0 ? (
+                    {(fir.evidences || []).length > 0 ? (
                       <div className="space-y-3">
-                        {fir.evidences.map((e) => (
+                        {(fir.evidences || []).map((e) => (
                           <div key={e.id} className="rounded-lg border border-border bg-card p-4 space-y-1.5 shadow-sm">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-primary tracking-wider uppercase bg-primary/10 px-2 py-0.5 rounded">

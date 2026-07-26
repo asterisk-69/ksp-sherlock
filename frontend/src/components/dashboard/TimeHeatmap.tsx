@@ -48,18 +48,20 @@ export const TimeHeatmap: React.FC = () => {
     setSelectedStation(null);
   };
 
-  // Group heatmapData by District and then by Hour for easy grid rendering
-  // Rows will be districts, Columns will be hours 00-23
   const districtsMap: Record<string, Record<string, any>> = {};
-  
-  heatmapData.forEach((cell: any) => {
-    const d = cell.district;
-    const hr = cell.hour;
-    if (!districtsMap[d]) {
-      districtsMap[d] = {};
-    }
-    districtsMap[d][hr] = cell;
-  });
+
+  if (Array.isArray(heatmapData)) {
+    heatmapData.forEach((cell: any) => {
+      if (cell && typeof cell === "object" && cell.district !== undefined && cell.hour !== undefined) {
+        const d = cell.district;
+        const hr = cell.hour;
+        if (!districtsMap[d]) {
+          districtsMap[d] = {};
+        }
+        districtsMap[d][hr] = cell;
+      }
+    });
+  }
 
   const uniqueDistricts = Object.keys(districtsMap).sort();
   const hours = Array.from({ length: 24 }, (_, i) => fTwoDigits(i));

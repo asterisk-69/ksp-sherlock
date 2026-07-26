@@ -1,4 +1,14 @@
 import sys
+# Eject typing_extensions from import cache and apply monkeypatch for compatibility
+if 'typing_extensions' in sys.modules:
+    del sys.modules['typing_extensions']
+import typing_extensions
+orig_typeddict_meta_new = typing_extensions._TypedDictMeta.__new__
+def patched_typeddict_meta_new(cls, name, bases, ns, *, total=True, closed=False, **kwargs):
+    kwargs.pop('extra_items', None)
+    return orig_typeddict_meta_new(cls, name, bases, ns, total=total, closed=closed, **kwargs)
+typing_extensions._TypedDictMeta.__new__ = patched_typeddict_meta_new
+
 from fastapi.testclient import TestClient
 from app.main import app
 

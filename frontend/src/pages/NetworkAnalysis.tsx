@@ -51,7 +51,7 @@ export const NetworkAnalysis: React.FC = () => {
   useEffect(() => {
     if (!graphData) return;
 
-    const { nodes: rawNodes, edges: rawEdges } = graphData;
+    const { nodes: rawNodes = [], edges: rawEdges = [] } = graphData;
 
     // Group nodes by type
     const nodesByType: Record<string, typeof rawNodes> = {};

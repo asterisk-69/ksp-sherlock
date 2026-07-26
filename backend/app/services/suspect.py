@@ -7,14 +7,31 @@ class SuspectService:
     @staticmethod
     def get_suspects_list(db: Session, search: str = None, limit: int = 50):
         # Retrieve suspects with joined FIRs to prevent N+1 queries
-        query = db.query(Suspect).options(
-            joinedload(Suspect.firs).joinedload(FIR.crime_type),
-            joinedload(Suspect.firs).joinedload(FIR.district)
-        )
         if search:
-            query = query.filter(Suspect.name.ilike(f"%{search}%"))
-            
-        suspects = query.all()
+            query = db.query(Suspect).options(
+                joinedload(Suspect.firs).joinedload(FIR.crime_type),
+                joinedload(Suspect.firs).joinedload(FIR.district)
+            ).filter(Suspect.name.ilike(f"%{search}%"))
+            suspects = query.all()
+        else:
+            from app.models.junctions import fir_suspects
+            # Limit to 500 candidates since only 480 suspects have >= 2 FIRs and only they can reach score >= 75
+            subq = (
+                db.query(fir_suspects.c.suspect_id, func.count(fir_suspects.c.fir_id).label("c"))
+                .group_by(fir_suspects.c.suspect_id)
+                .order_by(func.count(fir_suspects.c.fir_id).desc())
+                .limit(500)
+                .subquery()
+            )
+            suspects = (
+                db.query(Suspect)
+                .join(subq, Suspect.id == subq.c.suspect_id)
+                .options(
+                    joinedload(Suspect.firs).joinedload(FIR.crime_type),
+                    joinedload(Suspect.firs).joinedload(FIR.district)
+                )
+                .all()
+            )
         
         # Calculate risk scores
         results = []
@@ -65,7 +82,9 @@ class SuspectService:
                 "district_count": len(districts)
             })
             
-        # Sort by score descending to highlight highest risk offenders
+        # First sort by ID to establish insertion/ID order tie-breaker
+        results.sort(key=lambda x: x["id"])
+        # Then stable sort by risk score descending to highlight highest risk offenders
         results.sort(key=lambda x: x["risk_score"], reverse=True)
         return results[:limit]
 

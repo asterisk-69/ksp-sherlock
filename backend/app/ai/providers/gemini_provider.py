@@ -39,7 +39,7 @@ class GeminiProvider:
             if not self.client:
                 raise ValueError("GEMINI_API_KEY is missing or invalid. Please configure GEMINI_API_KEY.")
 
-        models_to_try = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"]
+        models_to_try = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash"]
         last_error = None
 
         for model_name in models_to_try:

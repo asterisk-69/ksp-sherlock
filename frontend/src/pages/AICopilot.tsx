@@ -195,7 +195,11 @@ export const AICopilot: React.FC = () => {
           />
         )}
 
-        {nlSearchMutation.isSuccess && (
+        {nlSearchMutation.isSuccess && (() => {
+          const results = Array.isArray(nlSearchMutation.data?.results)
+            ? nlSearchMutation.data.results
+            : [];
+          return (
           <div className="space-y-4 animate-in fade-in-30 duration-300">
             {/* Parsed Filters Display */}
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-2">
@@ -207,7 +211,7 @@ export const AICopilot: React.FC = () => {
                 <span className="text-[10px] text-muted-foreground font-mono">BYPASSED SQL - LOCAL CRUD INCLUDED</span>
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
-                {Object.entries(nlSearchMutation.data.filters).map(([key, val]) => {
+                {Object.entries(nlSearchMutation.data?.filters || {}).map(([key, val]) => {
                   if (val === null || val === undefined || val === "") return null;
                   return (
                     <span key={key} className="px-2 py-0.5 rounded border border-border bg-card text-muted-foreground font-mono">
@@ -215,7 +219,7 @@ export const AICopilot: React.FC = () => {
                     </span>
                   );
                 })}
-                {Object.values(nlSearchMutation.data.filters).every(v => v === null) && (
+                {Object.values(nlSearchMutation.data?.filters || {}).every(v => v === null || v === undefined) && (
                   <span className="text-xs text-muted-foreground italic">No filters extracted. Executed broad text search.</span>
                 )}
               </div>
@@ -224,11 +228,11 @@ export const AICopilot: React.FC = () => {
             {/* Results Table */}
             <div className="rounded-xl border border-border bg-card overflow-hidden shadow-md">
               <div className="p-4 border-b border-border flex items-center justify-between">
-                <h3 className="font-bold text-xs tracking-wider text-foreground">MATCHING CASE RECORDS ({nlSearchMutation.data.results.length})</h3>
+                <h3 className="font-bold text-xs tracking-wider text-foreground">MATCHING CASE RECORDS ({results.length})</h3>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 font-mono">INTERNAL FILE</span>
               </div>
               
-              {nlSearchMutation.data.results.length === 0 ? (
+              {results.length === 0 ? (
                 <div className="p-12 text-center text-xs text-muted-foreground italic">
                   No cases matched the parsed filters. Try broadening the command query.
                 </div>
@@ -246,7 +250,7 @@ export const AICopilot: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border text-xs">
-                      {nlSearchMutation.data.results.map((fir) => (
+                      {results.map((fir) => (
                         <tr
                           key={fir.id}
                           onClick={() => setSelectedFIRId(fir.id)}
@@ -277,7 +281,8 @@ export const AICopilot: React.FC = () => {
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Right Column: System-wide Insights */}

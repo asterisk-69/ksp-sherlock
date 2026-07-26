@@ -1,10 +1,10 @@
 {
   "functions": {
+    "source": "functions",
     "targets": [
       "ksp_sherlock_api"
     ],
-    "ignore": [],
-    "source": "backend"
+    "ignore": []
   },
   "client": {
     "source": "frontend/dist",

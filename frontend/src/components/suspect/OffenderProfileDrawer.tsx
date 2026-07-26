@@ -136,8 +136,8 @@ export const OffenderProfileDrawer: React.FC<OffenderProfileDrawerProps> = ({
                   <span>CRIME PROFILE MIX</span>
                 </h4>
                 <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-                  {suspect.crime_category_distribution.map((item: any, i: number) => {
-                    const maxVal = Math.max(...suspect.crime_category_distribution.map((d: any) => d.count)) || 1;
+                  {(suspect.crime_category_distribution || []).map((item: any, i: number) => {
+                    const maxVal = Math.max(...(suspect.crime_category_distribution || []).map((d: any) => d.count)) || 1;
                     const widthPercent = (item.count / maxVal) * 100;
                     return (
                       <div key={i} className="space-y-1">
@@ -154,7 +154,7 @@ export const OffenderProfileDrawer: React.FC<OffenderProfileDrawerProps> = ({
                       </div>
                     );
                   })}
-                  {suspect.crime_category_distribution.length === 0 && (
+                  {(suspect.crime_category_distribution || []).length === 0 && (
                     <p className="text-xs text-muted-foreground italic text-center py-2">No crime types classified.</p>
                   )}
                 </div>
@@ -164,16 +164,16 @@ export const OffenderProfileDrawer: React.FC<OffenderProfileDrawerProps> = ({
               <div className="space-y-3">
                 <h4 className="text-xs font-bold tracking-widest text-muted-foreground uppercase flex items-center space-x-2">
                   <Landmark size={12} className="text-primary" />
-                  <span>OPERATIONAL DISTRICT ZONES ({suspect.districts.length})</span>
+                  <span>OPERATIONAL DISTRICT ZONES ({(suspect.districts || []).length})</span>
                 </h4>
                 <div className="flex flex-wrap gap-2">
-                  {suspect.districts.map((d: string, i: number) => (
+                  {(suspect.districts || []).map((d: string, i: number) => (
                     <span key={i} className="px-2.5 py-1 rounded-md text-xs font-medium border border-border bg-muted/30 text-foreground flex items-center space-x-1">
                       <MapPin size={10} className="text-primary" />
                       <span>{d}</span>
                     </span>
                   ))}
-                  {suspect.districts.length === 0 && (
+                  {(suspect.districts || []).length === 0 && (
                     <p className="text-xs text-muted-foreground italic">No district history logged.</p>
                   )}
                 </div>
@@ -183,11 +183,11 @@ export const OffenderProfileDrawer: React.FC<OffenderProfileDrawerProps> = ({
               <div className="space-y-3">
                 <h4 className="text-xs font-bold tracking-widest text-muted-foreground uppercase flex items-center space-x-2">
                   <Users size={12} className="text-primary" />
-                  <span>KNOWN ASSOCIATES ({suspect.known_associates.length})</span>
+                  <span>KNOWN ASSOCIATES ({(suspect.known_associates || []).length})</span>
                 </h4>
-                {suspect.known_associates.length > 0 ? (
+                {(suspect.known_associates || []).length > 0 ? (
                   <div className="grid gap-2 grid-cols-2">
-                    {suspect.known_associates.map((cs: any) => (
+                    {(suspect.known_associates || []).map((cs: any) => (
                       <div
                         key={cs.id}
                         onClick={() => onSelectSuspect ? onSelectSuspect(cs.id) : null}
@@ -214,7 +214,7 @@ export const OffenderProfileDrawer: React.FC<OffenderProfileDrawerProps> = ({
                 </h4>
 
                 <div className="relative border-l border-border pl-4 space-y-6 ml-2">
-                  {suspect.timeline.map((fir: any, idx: number) => (
+                  {(suspect.timeline || []).map((fir: any, idx: number) => (
                     <div key={idx} className="relative">
                       {/* Timeline dot */}
                       <div className="absolute -left-[21px] mt-1.5 w-2.5 h-2.5 rounded-full bg-primary ring-4 ring-card"></div>

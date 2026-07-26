@@ -17,15 +17,17 @@ export const IntelligenceCenter: React.FC = () => {
   const [selectedSuspectId, setSelectedSuspectId] = useState<number | null>(null);
 
   // Fetch AI Briefing
-  const { data: briefingData, isLoading: isBriefingLoading } = useQuery({
+  const { data: briefingData, isLoading: isBriefingLoading, error: briefingError } = useQuery({
     queryKey: ["aiBriefingIntel"],
     queryFn: () => getAIBriefing(),
+    retry: false,
   });
 
   // Fetch AI System Insights
-  const { data: insightsData, isLoading: isInsightsLoading } = useQuery({
+  const { data: insightsData, isLoading: isInsightsLoading, error: insightsError } = useQuery({
     queryKey: ["aiSystemInsightsIntel"],
     queryFn: () => getAISystemInsights(),
+    retry: false,
   });
 
   // Fetch High Risk Suspects
@@ -67,8 +69,14 @@ export const IntelligenceCenter: React.FC = () => {
   };
 
   // Helper to render markdown format in dark theme
-  const renderBriefing = (text?: string) => {
-    if (!text) return <p className="text-xs text-muted-foreground italic">Compiling briefing dossier...</p>;
+  const renderBriefing = (text?: any) => {
+    if (typeof text !== "string" || !text.trim()) {
+      return (
+        <div className="rounded-lg border border-dashed border-border bg-card/10 p-4 text-center text-xs text-muted-foreground">
+          AI briefing temporarily unavailable. Please try again later.
+        </div>
+      );
+    }
     return text.split("\n").map((line, idx) => {
       const trimmed = line.trim();
       if (trimmed.startsWith("### ")) {
@@ -126,6 +134,10 @@ export const IntelligenceCenter: React.FC = () => {
                   <div className="h-4 bg-muted/40 rounded"></div>
                   <div className="h-4 bg-muted/40 rounded w-5/6"></div>
                 </div>
+              ) : briefingError ? (
+                <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 text-center text-xs text-red-400">
+                  AI briefing temporarily unavailable.
+                </div>
               ) : (
                 renderBriefing(briefingData?.briefing)
               )}
@@ -156,13 +168,17 @@ export const IntelligenceCenter: React.FC = () => {
                   [1, 2, 3, 4].map((i) => (
                     <div key={i} className="h-12 bg-muted/30 rounded-lg animate-pulse"></div>
                   ))
+                ) : suspects.length === 0 ? (
+                  <div className="text-center py-6 text-xs text-muted-foreground italic border border-dashed border-border rounded-lg">
+                    No active high-risk suspects found.
+                  </div>
                 ) : (
                   suspects.map((s: any) => (
                     <div
                       key={s.id}
                       onClick={() => setSelectedSuspectId(s.id)}
                       className="p-3 rounded-lg border border-border/50 hover:border-primary bg-card/65 flex items-center justify-between cursor-pointer transition-colors group"
-                    >
+                      >
                       <div className="space-y-0.5">
                         <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">{s.name}</p>
                         <p className="text-[10px] text-muted-foreground">Cases: {s.total_firs} • Districts: {s.district_count}</p>
@@ -195,6 +211,10 @@ export const IntelligenceCenter: React.FC = () => {
                   <div className="h-4 bg-muted/50 rounded w-3/4"></div>
                   <div className="h-4 bg-muted/40 rounded"></div>
                   <div className="h-4 bg-muted/40 rounded w-5/6"></div>
+                </div>
+              ) : insightsError ? (
+                <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 text-center text-xs text-red-400">
+                  AI crime threat insights temporarily unavailable.
                 </div>
               ) : (
                 renderBriefing(insightsData?.insights)
@@ -236,6 +256,12 @@ export const IntelligenceCenter: React.FC = () => {
                     <td colSpan={7} className="p-3 h-8 bg-muted/10"></td>
                   </tr>
                 ))
+              ) : recentFIRs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-xs text-muted-foreground italic">
+                    No recent crime incidents logged.
+                  </td>
+                </tr>
               ) : (
                 recentFIRs.slice(0, 5).map((fir: any) => (
                   <tr

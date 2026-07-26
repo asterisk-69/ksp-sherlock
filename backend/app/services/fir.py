@@ -2,7 +2,6 @@ from typing import Optional
 from datetime import date
 from sqlalchemy.orm import Session
 from app.crud import fir as crud_fir
-from fastapi import HTTPException, status
 
 class FIRService:
     @staticmethod
@@ -69,12 +68,5 @@ class FIRService:
     def get_fir_detail(db: Session, fir_id: int):
         """
         Business logic to retrieve full FIR details by database ID.
-        Raises 404 error if not found.
         """
-        fir = crud_fir.get_fir_by_id(db, fir_id)
-        if not fir:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"FIR record with ID {fir_id} not found"
-            )
-        return fir
+        return crud_fir.get_fir_by_id(db, fir_id)

@@ -1,25 +1,27 @@
 import axios from "axios";
-import { 
-  DashboardSummaryResponse, 
-  DashboardTrendItem, 
-  DashboardCrimeDistribution, 
+import {
+  DashboardSummaryResponse,
+  DashboardTrendItem,
+  DashboardCrimeDistribution,
   DashboardRecentFIR,
-  DistrictHeatmapItem 
+  DistrictHeatmapItem
 } from "../types/dashboard";
 import { FIRListResponse, FIRDetailOut } from "../types/fir";
 import { DistrictOut, DistrictStats } from "../types/district";
 import { CrimeTypeOut, CrimeTypeStats } from "../types/crimeType";
 import { OfficerListResponse, OfficerDetailOut } from "../types/officer";
-import { 
-  BriefingResponse, 
-  CaseSummaryResponse, 
-  SimilarCasesResponse, 
-  InvestigationInsightsResponse, 
+import {
+  BriefingResponse,
+  CaseSummaryResponse,
+  SimilarCasesResponse,
+  InvestigationInsightsResponse,
   SystemInsightsResponse,
-  NLSearchResponse 
+  NLSearchResponse
 } from "../types/ai";
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL as string) || "http://localhost:8000/api/v1";
+const API_BASE_URL = import.meta.env.PROD
+  ? "https://ksp-sherlock-60073255829.development.catalystserverless.in/server/ksp_sherlock_api/api/v1"
+  : "http://localhost:8000/api/v1";
 
 const client = axios.create({
   baseURL: API_BASE_URL,
@@ -32,7 +34,15 @@ const client = axios.create({
 
 // Response interceptor to extract data directly and format errors consistently
 client.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    const data = response.data;
+    // Intercept HTTP-200 payloads wrapping an error (e.g. catalyst gateway failure wrapper)
+    if (data && typeof data === "object" && data.success === false && data.error) {
+      const errorMsg = data.error.message || "API Error Response";
+      return Promise.reject(new Error(errorMsg));
+    }
+    return data;
+  },
   (error) => {
     // Read the structured backend API error if available
     const errorMsg = error.response?.data?.error?.message || error.message || "API Connection Error";
@@ -46,7 +56,7 @@ export const getDashboardSummary = (): Promise<DashboardSummaryResponse> => {
 };
 
 export const getDashboardTrends = (): Promise<DashboardTrendItem[]> => {
-  return client.get("/dashboard/trends");
+  return client.get("/dashboard/trends").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getCrimeDistribution = (): Promise<DashboardCrimeDistribution> => {
@@ -54,11 +64,11 @@ export const getCrimeDistribution = (): Promise<DashboardCrimeDistribution> => {
 };
 
 export const getRecentFIRs = (): Promise<DashboardRecentFIR[]> => {
-  return client.get("/dashboard/recent-firs");
+  return client.get("/dashboard/recent-firs").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getDistrictHeatmap = (): Promise<DistrictHeatmapItem[]> => {
-  return client.get("/dashboard/district-heatmap");
+  return client.get("/dashboard/district-heatmap").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 // 2. FIR API requests
@@ -83,7 +93,15 @@ export const getFIRs = (params: FIRListParams): Promise<FIRListResponse> => {
       cleanParams[key] = value;
     }
   });
-  return client.get("/firs", { params: cleanParams });
+  return client.get("/firs", { params: cleanParams }).then((res: any) => {
+    if (res && typeof res === "object") {
+      return {
+        items: Array.isArray(res.items) ? res.items : [],
+        meta: res.meta || { total: 0, page: 1, page_size: 20, pages: 0 }
+      };
+    }
+    return { items: [], meta: { total: 0, page: 1, page_size: 20, pages: 0 } };
+  });
 };
 
 export const getFIRDetail = (id: number): Promise<FIRDetailOut> => {
@@ -92,11 +110,11 @@ export const getFIRDetail = (id: number): Promise<FIRDetailOut> => {
 
 // 3. District API requests
 export const getDistricts = (): Promise<DistrictOut[]> => {
-  return client.get("/districts");
+  return client.get("/districts").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getAllDistrictStats = (): Promise<DistrictStats[]> => {
-  return client.get("/districts/statistics");
+  return client.get("/districts/statistics").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getDistrictStats = (id: number): Promise<DistrictStats> => {
@@ -105,11 +123,11 @@ export const getDistrictStats = (id: number): Promise<DistrictStats> => {
 
 // 4. Crime Type API requests
 export const getCrimeTypes = (): Promise<CrimeTypeOut[]> => {
-  return client.get("/crime-types");
+  return client.get("/crime-types").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getAllCrimeTypeStats = (): Promise<CrimeTypeStats[]> => {
-  return client.get("/crime-types/statistics");
+  return client.get("/crime-types/statistics").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getCrimeTypeStats = (id: number): Promise<CrimeTypeStats> => {
@@ -133,7 +151,15 @@ export const getOfficers = (params: OfficerListParams): Promise<OfficerListRespo
       cleanParams[key] = value;
     }
   });
-  return client.get("/officers", { params: cleanParams });
+  return client.get("/officers", { params: cleanParams }).then((res: any) => {
+    if (res && typeof res === "object") {
+      return {
+        items: Array.isArray(res.items) ? res.items : [],
+        meta: res.meta || { total_items: 0, page: 1, page_size: 20, total_pages: 0 }
+      };
+    }
+    return { items: [], meta: { total_items: 0, page: 1, page_size: 20, total_pages: 0 } };
+  });
 };
 
 export const getOfficerDetail = (id: number): Promise<OfficerDetailOut> => {
@@ -171,7 +197,7 @@ export const getNetworkGraph = (limit: number = 100): Promise<{ nodes: any[]; ed
 };
 
 export const getTrendAlerts = (): Promise<any[]> => {
-  return client.get("/trends/alerts");
+  return client.get("/trends/alerts").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getTimeHeatmap = (params?: { district_id?: number | null; crime_type_id?: number | null; station_id?: number | null }): Promise<any[]> => {
@@ -183,14 +209,14 @@ export const getTimeHeatmap = (params?: { district_id?: number | null; crime_typ
       }
     });
   }
-  return client.get("/dashboard/time-heatmap", { params: cleanParams });
+  return client.get("/dashboard/time-heatmap", { params: cleanParams }).then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getSuspects = (q?: string, limit?: number): Promise<any[]> => {
   const params: Record<string, any> = {};
   if (q) params.q = q;
   if (limit) params.limit = limit;
-  return client.get("/suspects", { params });
+  return client.get("/suspects", { params }).then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getSuspectDetail = (id: number): Promise<any> => {
@@ -202,11 +228,11 @@ export const getModusOperandi = (firId: number): Promise<{ success: boolean; mo_
 };
 
 export const getAllStations = (): Promise<any[]> => {
-  return client.get("/districts/all-stations");
+  return client.get("/districts/all-stations").then((res: any) => Array.isArray(res) ? res : []);
 };
 
 export const getDistrictStations = (id: number): Promise<any[]> => {
-  return client.get(`/districts/${id}/stations`);
+  return client.get(`/districts/${id}/stations`).then((res: any) => Array.isArray(res) ? res : []);
 };
 
 

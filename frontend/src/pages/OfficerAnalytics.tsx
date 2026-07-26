@@ -302,9 +302,9 @@ export const OfficerAnalytics: React.FC = () => {
                     <FileText size={12} className="text-primary" />
                     <span>RECENT ASSIGNED CASES</span>
                   </h4>
-                  {officerDetail.recent_firs.length > 0 ? (
+                  {(officerDetail.recent_firs || []).length > 0 ? (
                     <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                      {officerDetail.recent_firs.map((f) => (
+                      {(officerDetail.recent_firs || []).map((f) => (
                         <div key={f.id} className="rounded border border-border p-3 text-xs bg-muted/5 space-y-1 hover:border-primary/30 transition-colors">
                           <div className="flex items-center justify-between">
                             <span className="font-mono font-bold text-[10px] text-primary">{f.fir_number}</span>
